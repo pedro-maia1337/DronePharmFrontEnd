@@ -111,17 +111,37 @@ export function getRota(rotaId: number): Promise<RotaResponse> {
   return apiFetch<RotaResponse>(`${ROTAS_BASE_PATH}/${rotaId}`);
 }
 
-export function despacharRota(rotaId: number): Promise<void> {
+function velocidadeBody(velocidadeSimulacao: number): RequestInit {
+  return {
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ velocidade_simulacao: velocidadeSimulacao }),
+  };
+}
+
+export function despacharRota(rotaId: number, velocidadeSimulacao: number): Promise<void> {
   return apiFetch<void>(`${ROTAS_BASE_PATH}/${rotaId}/despachar`, {
     method: "POST",
+    ...velocidadeBody(velocidadeSimulacao),
+  });
+}
+
+export function mudarVelocidadeSimulacao(
+  rotaId: number,
+  velocidadeSimulacao: number,
+): Promise<RotaResponse> {
+  return apiFetch<RotaResponse>(`${ROTAS_BASE_PATH}/${rotaId}/velocidade-simulacao`, {
+    method: "PATCH",
+    ...velocidadeBody(velocidadeSimulacao),
   });
 }
 
 export async function simularRotaAgora(
   rotaId: number,
+  velocidadeSimulacao: number,
 ): Promise<SimulacaoStatusResponse | null> {
   const payload = await apiFetch<unknown>(`${ROTAS_BASE_PATH}/${rotaId}/simular-agora`, {
     method: "POST",
+    ...velocidadeBody(velocidadeSimulacao),
   });
 
   return normalizeSimulacaoStatus(payload);

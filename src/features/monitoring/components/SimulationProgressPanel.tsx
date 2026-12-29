@@ -190,6 +190,14 @@ function formatNumber(value: number | null): string {
   }).format(value);
 }
 
+function formatCoordinate(value: number | null): string {
+  return value === null
+    ? "--"
+    : new Intl.NumberFormat(NUMBER_LOCALE, {
+        maximumFractionDigits: 5, // cerca de 1 metro
+      }).format(value);
+}
+
 function formatNullablePercent(value: number | null): string {
   return value === null ? "--" : `${formatNumber(value)}%`;
 }
@@ -269,7 +277,10 @@ function buildDisplayTelemetry(
     getRawNumber(rawTelemetry, "latitude") ?? simulationStatus?.latitude ?? null;
   const longitude =
     getRawNumber(rawTelemetry, "longitude") ?? simulationStatus?.longitude ?? null;
-  const velocidadeSimulacao = simulationStatus?.velocidade_simulacao ?? null;
+  const velocidadeSimulacao =
+    getRawNumber(rawTelemetry, "velocidade_simulacao") ??
+    simulationStatus?.velocidade_simulacao ??
+    null;
 
   return {
     statusSimulacao: STATUS_LABELS[visualStatus],
@@ -283,8 +294,8 @@ function buildDisplayTelemetry(
     tempoTotal: formatSeconds(tempoTotal),
     horarioEstimadoChegada: formatDateTime(horarioEstimado),
     altitude: formatWithUnit(altitude, "m"),
-    latitude: formatNumber(latitude),
-    longitude: formatNumber(longitude),
+    latitude: formatCoordinate(latitude),
+    longitude: formatCoordinate(longitude),
     velocidadeSimulacao: formatWithUnit(velocidadeSimulacao, "x"),
   };
 }

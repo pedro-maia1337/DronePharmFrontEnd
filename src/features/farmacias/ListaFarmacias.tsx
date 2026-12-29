@@ -421,7 +421,6 @@ export function ListaFarmacias(): ReactElement {
                     <th className={HEAD_CELL_CLASS_NAME}>Nome</th>
                     <th className={HEAD_CELL_CLASS_NAME}>Cidade</th>
                     <th className={HEAD_CELL_CLASS_NAME}>Coordenadas</th>
-                    <th className={HEAD_CELL_CLASS_NAME}>Telefone</th>
                     <th className={HEAD_CELL_CLASS_NAME}>Status</th>
                     <th className={cn(HEAD_CELL_CLASS_NAME, "text-right")}>
                       Operação

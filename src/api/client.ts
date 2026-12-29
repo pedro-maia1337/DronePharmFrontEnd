@@ -21,6 +21,17 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Mensagem para o usuário: a explicação do servidor, quando houver, ou `fallback`.
+ */
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) {
+    return error.message === `HTTP ${error.status}` ? fallback : error.message;
+  }
+
+  return error instanceof Error ? error.message : fallback;
+}
+
 function normalizeBaseUrl(baseUrl?: string): string {
   if (baseUrl === undefined) {
     return "";
@@ -48,12 +59,20 @@ function isJsonResponse(response: Response): boolean {
 
 async function parseErrorResponse(response: Response): Promise<never> {
   if (isJsonResponse(response)) {
-    const validationError = (await response.json()) as HTTPValidationError;
+    // FastAPI envia uma lista nos erros de validação (422 automático) e um texto
+    // nos erros de regra de negócio (HTTPException).
+    const { detail } = (await response.json()) as {
+      detail?: HTTPValidationError["detail"] | string;
+    };
+
+    if (typeof detail === "string") {
+      throw new ApiError(response.status, detail);
+    }
 
     throw new ApiError(
       response.status,
-      validationError.detail?.[0]?.msg ?? `HTTP ${response.status}`,
-      validationError.detail,
+      detail?.[0]?.msg ?? `HTTP ${response.status}`,
+      detail,
     );
   }
 

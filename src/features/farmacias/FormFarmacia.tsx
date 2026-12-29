@@ -6,6 +6,7 @@ import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { getApiErrorMessage } from "@/api/client";
 import {
   atualizarFarmacia,
   criarFarmacia,
@@ -131,15 +132,7 @@ function getSuccessMessage(isEditMode: boolean): string {
 }
 
 function getErrorMessage(error: unknown): string {
-  if (isValidationError(error)) {
-    return error.detail?.[0]?.msg ?? GENERIC_ERROR_MESSAGE;
-  }
-
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return GENERIC_ERROR_MESSAGE;
+  return getApiErrorMessage(error, GENERIC_ERROR_MESSAGE);
 }
 
 function getDefaultValues(): FarmaciaFormInput {

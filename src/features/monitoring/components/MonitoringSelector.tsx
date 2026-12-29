@@ -4,9 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { getApiErrorMessage } from "@/api/client";
 import { listPedidos } from "@/api/pedidos";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { HTTPValidationError, PedidoResponse } from "@/types/api";
+import type { PedidoResponse } from "@/types/api";
 
 import {
   getMonitoringBadgeClassName,
@@ -31,20 +32,8 @@ const EMPTY_STATE_CLASS_NAME =
   "rounded-[var(--radius-md)] border border-[var(--surface-border)] bg-[var(--surface-card)] p-4 text-sm text-[var(--text-secondary)]";
 const PLACEHOLDER_VALUE = "";
 
-function isValidationError(error: unknown): error is HTTPValidationError {
-  return typeof error === "object" && error !== null && "detail" in error;
-}
-
 function getErrorMessage(error: unknown): string {
-  if (isValidationError(error)) {
-    return error.detail?.[0]?.msg ?? "Falha ao carregar pedidos.";
-  }
-
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return "Falha ao carregar pedidos.";
+  return getApiErrorMessage(error, "Falha ao carregar pedidos.");
 }
 
 function getPedidoDescription(pedido: PedidoResponse): string {
