@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useFieldArray, useForm, type FieldError } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 
+import { getApiErrorMessage } from "@/api/client";
 import { listFarmacias } from "@/api/farmacias";
 import { criarPedidosEmLote } from "@/api/pedidos";
 import { Button } from "@/components/ui/button";
@@ -93,15 +94,7 @@ function isValidationError(error: unknown): error is HTTPValidationError {
 }
 
 function getErrorMessage(error: unknown): string {
-  if (isValidationError(error)) {
-    return error.detail?.[0]?.msg ?? SAVE_ERROR_MESSAGE;
-  }
-
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return SAVE_ERROR_MESSAGE;
+  return getApiErrorMessage(error, SAVE_ERROR_MESSAGE);
 }
 
 function getFieldError(error: unknown): FieldError | undefined {

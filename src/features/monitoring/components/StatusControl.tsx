@@ -21,6 +21,11 @@ import {
   hasFlightLock,
   isPedidoSelectable,
 } from "../monitoringUtils";
+import {
+  DEFAULT_SIMULATION_SPEED,
+  SIMULATION_SPEEDS,
+  formatSimulationSpeed,
+} from "../simulationSpeed";
 
 const SECTION_CLASS_NAME =
   "flex flex-col gap-3 border-b border-[var(--surface-border)] px-5 py-[14px]";
@@ -60,6 +65,10 @@ interface StatusControlProps {
   canStartFlight?: boolean;
   canCalculateRoute?: boolean;
   routeCalculationBlockedReason?: string | null;
+  simulationSpeed?: number;
+  isChangingSpeed?: boolean;
+  routeMinutes?: number | null;
+  onSimulationSpeedChange?: (speed: number) => void;
   onCancelar: () => void;
   onEntregar: () => void;
   onAbortarSimulacao?: () => void;
@@ -100,6 +109,10 @@ export function StatusControl({
   canStartFlight = false,
   canCalculateRoute = true,
   routeCalculationBlockedReason = null,
+  simulationSpeed = DEFAULT_SIMULATION_SPEED,
+  isChangingSpeed = false,
+  routeMinutes = null,
+  onSimulationSpeedChange = () => {},
   onCancelar,
   onEntregar,
   onAbortarSimulacao = () => {},
@@ -117,6 +130,12 @@ export function StatusControl({
   const canManualDeliver = status === "em_voo";
   const canAbortSimulation =
     rotaId !== null && rotaId !== undefined && (status === "despachado" || status === "em_voo");
+  const canChooseSpeed =
+    status === "calculado" || status === "despachado" || status === "em_voo";
+  // A rota pode ter sido despachada pela API com um valor fora da lista.
+  const speedOptions = SIMULATION_SPEEDS.includes(simulationSpeed)
+    ? SIMULATION_SPEEDS
+    : [...SIMULATION_SPEEDS, simulationSpeed].sort((a, b) => a - b);
   const replayDisabled = !replayEnabled;
 
   function handleDroneChange(event: ChangeEvent<HTMLSelectElement>): void {
@@ -151,6 +170,31 @@ export function StatusControl({
               {droneOptions.map((drone) => (
                 <option key={drone.value} value={drone.value}>
                   {drone.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+
+        {canChooseSpeed ? (
+          <div className="flex flex-col gap-2">
+            <label
+              htmlFor="simulation-speed"
+              className="text-sm font-medium text-[var(--text-secondary)]"
+            >
+              Velocidade da simulação
+            </label>
+            <select
+              id="simulation-speed"
+              name="simulation-speed"
+              className={SELECT_CLASS_NAME}
+              value={simulationSpeed}
+              disabled={isChangingSpeed}
+              onChange={(event) => onSimulationSpeedChange(Number(event.target.value))}
+            >
+              {speedOptions.map((speed) => (
+                <option key={speed} value={speed}>
+                  {formatSimulationSpeed(speed, routeMinutes)}
                 </option>
               ))}
             </select>

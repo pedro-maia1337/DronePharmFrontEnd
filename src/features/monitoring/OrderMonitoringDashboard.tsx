@@ -12,16 +12,22 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 
-import { ApiError } from "@/api/client";
+import { ApiError, getApiErrorMessage } from "@/api/client";
 import { getDepositoFarmacia } from "@/api/farmacias";
 import { listDrones } from "@/api/drones";
 import { getMapaSnapshot } from "@/api/mapa";
 import { cancelarPedido, entregarPedido, getPedido, getPedidoAtivo } from "@/api/pedidos";
-import { abortarRota, calcularRotas, despacharRota, getRota, simularRotaAgora } from "@/api/rotas";
+import {
+  abortarRota,
+  calcularRotas,
+  despacharRota,
+  getRota,
+  mudarVelocidadeSimulacao,
+  simularRotaAgora,
+} from "@/api/rotas";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
-  HTTPValidationError,
   PedidoStatus,
   SimulacaoStatusResponse,
   SimulacaoVisualStatus,
@@ -42,6 +48,7 @@ import {
   isSignalLost,
   routePointsFromWaypoints,
 } from "./monitoringUtils";
+import { loadSimulationSpeed, saveSimulationSpeed } from "./simulationSpeed";
 import { useTelemetryStore } from "./store/useTelemetryStore";
 
 const QUERY_STALE_TIME = 10_000;
@@ -113,30 +120,8 @@ interface OrderMonitoringDashboardProps {
 type PedidoQueryData = Awaited<ReturnType<typeof getPedido>>;
 type PedidoAtivoQueryData = Awaited<ReturnType<typeof getPedidoAtivo>>;
 
-function isValidationError(error: unknown): error is HTTPValidationError {
-  return typeof error === "object" && error !== null && "detail" in error;
-}
-
-function getValidationErrorMessage(error: unknown): string | null {
-  if (!isValidationError(error)) {
-    return null;
-  }
-
-  return error.detail?.[0]?.msg ?? null;
-}
-
 function getErrorMessage(error: unknown): string {
-  const validationMessage = getValidationErrorMessage(error);
-
-  if (validationMessage !== null) {
-    return validationMessage;
-  }
-
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return "Não foi possível carregar o pedido.";
+  return getApiErrorMessage(error, "Não foi possível carregar o pedido.");
 }
 
 function isNotFoundError(error: unknown): boolean {
@@ -322,6 +307,8 @@ export function OrderMonitoringDashboard({
   const [isStartingFlight, setIsStartingFlight] = useState(false);
   const [isSimulatingNow, setIsSimulatingNow] = useState(false);
   const [isAbortingFlight, setIsAbortingFlight] = useState(false);
+  const [isChangingSpeed, setIsChangingSpeed] = useState(false);
+  const [chosenSpeed, setChosenSpeed] = useState(loadSimulationSpeed);
   const [simulationStatus, dispatchSimulationStatus] = useReducer(
     simulationStatusReducer,
     null,
@@ -610,6 +597,10 @@ export function OrderMonitoringDashboard({
     !depositoBloqueado &&
     !depositoQuery.isLoading;
   const activeRotaId = pedidoAtivoQuery.data?.rota_id ?? pedidoQuery.data?.rota_id ?? null;
+  // Em voo, vale a velocidade gravada na rota, que outra aba pode ter mudado.
+  const simulationInFlight = rotaQuery.data?.status === "em_execucao";
+  const simulationSpeed =
+    (simulationInFlight ? rotaQuery.data?.velocidade_simulacao : null) ?? chosenSpeed;
   const refreshQueries = useCallback(
     async (options: RefreshQueriesOptions = {}): Promise<void> => {
       const { includePedidoAtivo = true, includeHistoricoKpis = false } = options;
@@ -847,16 +838,22 @@ export function OrderMonitoringDashboard({
       const response = await calcularRotas({
         drone_id: selectedDroneId,
       });
-      const rotaCalculada = response.rotas[0] ?? null;
+      // O cálculo cobre todos os pedidos pendentes; aqui interessa o voo deste.
+      const rotaDoPedido =
+        response.rotas.find((rota) => rota.pedido_ids.includes(pedidoId)) ?? null;
 
-      if (rotaCalculada === null) {
-        toast.error(response.mensagem || "Nenhuma rota foi calculada para os pedidos pendentes.");
+      await refreshQueries();
+
+      if (rotaDoPedido === null) {
+        const motivo = response.pedidos_nao_atendidos.find(
+          (pedido) => pedido.pedido_id === pedidoId,
+        )?.motivo;
+        toast.error(motivo ?? response.mensagem);
         return;
       }
 
-      setRoutePreview(rotaCalculada);
-      await refreshQueries();
-      toast.success("Rota calculada com sucesso.");
+      setRoutePreview(rotaDoPedido);
+      toast.success(response.mensagem);
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
@@ -874,7 +871,7 @@ export function OrderMonitoringDashboard({
 
     try {
       setIsStartingFlight(true);
-      await despacharRota(rotaId);
+      await despacharRota(rotaId, chosenSpeed);
       await refreshQueries();
       toast.success("Voo iniciado com sucesso.");
     } catch (error) {
@@ -882,6 +879,24 @@ export function OrderMonitoringDashboard({
     } finally {
       setIsStartingFlight(false);
     }
+  }
+
+  async function handleSimulationSpeedChange(speed: number): Promise<void> {
+    if (simulationInFlight && activeRotaId !== null) {
+      try {
+        setIsChangingSpeed(true);
+        const rota = await mudarVelocidadeSimulacao(activeRotaId, speed);
+        queryClient.setQueryData(["rota", rota.id], rota);
+      } catch (error) {
+        toast.error(getErrorMessage(error));
+        return;
+      } finally {
+        setIsChangingSpeed(false);
+      }
+    }
+
+    setChosenSpeed(speed);
+    saveSimulationSpeed(speed);
   }
 
   async function handleCancelar(): Promise<void> {
@@ -922,7 +937,7 @@ export function OrderMonitoringDashboard({
           progressPct,
         ),
       });
-      const response = await simularRotaAgora(rotaId);
+      const response = await simularRotaAgora(rotaId, chosenSpeed);
       dispatchSimulationStatus({
         type: "set_status",
         status:
@@ -1071,6 +1086,10 @@ export function OrderMonitoringDashboard({
           canStartFlight={canStartFlight}
           canCalculateRoute={routeCalculationAvailable}
           routeCalculationBlockedReason={routeCalculationBlockedReason}
+          simulationSpeed={simulationSpeed}
+          isChangingSpeed={isChangingSpeed}
+          routeMinutes={rotaQuery.data?.tempo_min ?? null}
+          onSimulationSpeedChange={handleSimulationSpeedChange}
           onCancelar={handleCancelar}
           onEntregar={handleEntregar}
           onAbortarSimulacao={handleAbortarSimulacao}

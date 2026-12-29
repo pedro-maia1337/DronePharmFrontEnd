@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type FieldError } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 
+import { getApiErrorMessage } from "@/api/client";
 import { criarDrone } from "@/api/drones";
 import { Button } from "@/components/ui/button";
 import { FormInput } from "@/components/ui/FormInput";
@@ -64,15 +65,7 @@ function isValidationError(error: unknown): error is HTTPValidationError {
 }
 
 function getErrorMessage(error: unknown): string {
-  if (isValidationError(error)) {
-    return error.detail?.[0]?.msg ?? SAVE_ERROR_MESSAGE;
-  }
-
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return SAVE_ERROR_MESSAGE;
+  return getApiErrorMessage(error, SAVE_ERROR_MESSAGE);
 }
 
 function getFieldError(error: unknown): FieldError | undefined {

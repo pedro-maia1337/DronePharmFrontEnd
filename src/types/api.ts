@@ -276,6 +276,7 @@ export interface RotaResponse {
   status: string;
   criada_em: string;
   concluida_em?: string | null;
+  velocidade_simulacao?: number | null;
 }
 
 export interface RoteirizarRequest {
@@ -283,6 +284,11 @@ export interface RoteirizarRequest {
   pedido_ids?: number[] | null;
   forcar_recalc?: boolean;
   vento_ms?: number | null;
+}
+
+export interface PedidoNaoAtendidoResponse {
+  pedido_id: number;
+  motivo: string;
 }
 
 export interface RoteirizarResponse {
@@ -293,6 +299,7 @@ export interface RoteirizarResponse {
   tempo_total_min: number;
   energia_total_wh: number;
   mensagem: string;
+  pedidos_nao_atendidos: PedidoNaoAtendidoResponse[];
   calculado_em: string;
 }
 
@@ -356,6 +363,7 @@ export interface TelemetriaResponse {
   bateria_pct: number;
   vento_ms: number;
   direcao_vento: number;
+  direcao?: number | null;
   status: string;
   criado_em: string;
 }
@@ -394,7 +402,6 @@ export interface WSTelemetriaPayload extends TelemetriaResponse {
   tempo_decorrido_segundos?: number | null;
   tempo_total_estimado_segundos?: number | null;
   tempo_restante_segundos?: number | null;
-  direcao?: number | null;
   _ts?: string;
 }
 

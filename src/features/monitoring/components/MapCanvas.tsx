@@ -28,9 +28,9 @@ import type {
 } from "@/types/api";
 
 const MAP_TILE_URL =
-  "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+  "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const MAP_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const ROUTE_COLOR = "var(--map-route)";
 const ROUTE_OUTLINE_COLOR = "var(--map-route-outline)";
 const DESTINATION_COLOR = "var(--map-destination)";

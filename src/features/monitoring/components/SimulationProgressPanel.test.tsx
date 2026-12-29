@@ -22,20 +22,20 @@ describe("SimulationProgressPanel", () => {
     vi.restoreAllMocks();
   });
 
-  it("exibe os KPIs exatamente a partir do payload bruto recebido", () => {
+  it("exibe os KPIs do payload recebido, com duas casas decimais", () => {
     const frame = makeTelemetryFrame();
 
     renderSimulationPanel({ currentFrame: frame });
 
     expect(getMetricValue("Status")).toBe("Executando");
     expect(getMetricValue("Velocidade atual")).toBe("8,42 m/s");
-    expect(getMetricValue("Dist. percorrida")).toBe("315,9876 m");
-    expect(getMetricValue("Dist. restante")).toBe("684,0124 m");
-    expect(getMetricValue("Progresso")).toBe("31,59876%");
-    expect(getMetricValue("ETA")).toBe("81,2378 s");
-    expect(getMetricValue("Tempo restante")).toBe("81,2378 s");
-    expect(getMetricValue("Tempo decorrido")).toBe("37,5123 s");
-    expect(getMetricValue("Tempo total")).toBe("118,7501 s");
+    expect(getMetricValue("Dist. percorrida")).toBe("315,99 m");
+    expect(getMetricValue("Dist. restante")).toBe("684,01 m");
+    expect(getMetricValue("Progresso")).toBe("31,6%");
+    expect(getMetricValue("ETA")).toBe("81,24 s");
+    expect(getMetricValue("Tempo restante")).toBe("81,24 s");
+    expect(getMetricValue("Tempo decorrido")).toBe("37,51 s");
+    expect(getMetricValue("Tempo total")).toBe("118,75 s");
     expect(getMetricValue("Altitude")).toBe("120,75 m");
     expect(getMetricValue("Latitude")).toBe("-19,9245");
     expect(getMetricValue("Longitude")).toBe("-43,9352");
@@ -59,7 +59,7 @@ describe("SimulationProgressPanel", () => {
     expect(getMetricValue("Velocidade atual")).toBe("10 m/s");
     expect(getMetricValue("ETA")).toBe("123 s");
     expect(getMetricValue("Tempo restante")).toBe("456 s");
-    expect(getMetricValue("Progresso")).toBe("42,12345%");
+    expect(getMetricValue("Progresso")).toBe("42,12%");
     expect(screen.queryByText("99,9 s")).not.toBeInTheDocument();
   });
 
@@ -104,7 +104,7 @@ describe("SimulationProgressPanel", () => {
     });
 
     expect(getMetricValue("Status")).toBe("Concluido");
-    expect(getMetricValue("Progresso")).toBe("98,7654%");
+    expect(getMetricValue("Progresso")).toBe("98,77%");
     expect(getMetricValue("ETA")).toBe("7,25 s");
   });
 
@@ -139,8 +139,8 @@ describe("SimulationProgressPanel", () => {
     });
     const view = renderSimulationPanel({ currentFrame: firstFrame });
 
-    expect(getMetricValue("Progresso")).toBe("31,59876%");
-    expect(getMetricValue("ETA")).toBe("81,2378 s");
+    expect(getMetricValue("Progresso")).toBe("31,6%");
+    expect(getMetricValue("ETA")).toBe("81,24 s");
     expect(getMetricValue("Latitude")).toBe("-19,9245");
 
     view.rerender(
@@ -151,9 +151,9 @@ describe("SimulationProgressPanel", () => {
     view.unmount();
     renderSimulationPanel({ currentFrame: secondFrame });
 
-    expect(getMetricValue("Progresso")).toBe("33,1111%");
+    expect(getMetricValue("Progresso")).toBe("33,11%");
     expect(getMetricValue("ETA")).toBe("79,5 s");
     expect(getMetricValue("Latitude")).toBe("-19,9251");
-    expect(screen.queryByText("31,59876%")).not.toBeInTheDocument();
+    expect(screen.queryByText("31,6%")).not.toBeInTheDocument();
   });
 });
